@@ -28,7 +28,7 @@ const userSchema = new Schema({
         type : String, //Claudinary url
         required : true
     },
-    coverimage : String,
+    coverImage : String,
     watchHistory : [
         {
             type : Schema.Types.ObjectId,

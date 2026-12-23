@@ -161,4 +161,87 @@ const refreshAccessToken = asyncHandler(async (req,res)=>{
     }
 })
 
-export {registerUser,loginUser,logoutUser,refreshAccessToken}
+const changePassword = asyncHandler(async (req,res) => {
+    const {oldPassword,newPassword} = req.body
+    const user = await User.findById(req.user?._id)
+    const isPasswordCorrect = await user.isPasswordCorrect(oldPassword)
+    if(!isPasswordCorrect)
+    {
+        throw new ApiError(401,"Incorrect password")
+    }
+    user.password = newPassword
+    await user.save({validateBeforeSave : false})
+    return res.status(200).json(new ApiResponse(200,{},"Password saved successfully"))
+})
+
+const getCurrentUser = asyncHandler(async (req,res) => {
+    return res.status(200).json(200,req.user,"Current user fetched successfull")
+})
+
+const updateAccountDetails = asyncHandler(async (req,res) => {
+    const {fullName,email} = req.body
+    if(!(fullName && email))
+    {
+        throw new ApiError(400,"All fields are required")
+    }
+    const user = await User.findByIdAndUpdate(
+        req.user?._id,
+        {
+            $set :
+            {
+                fullName,
+                email : email
+            }
+        }.select("-password"),
+        {new : true}
+    )
+    return res.status(200).json(new ApiResponse(200,user,"Account details updated successfully"))
+})
+
+const updateUserAvatar = asyncHandler(async (req,res) => {
+    const newAvatarPath = req.file?.path
+    if(!newAvatarPath)
+    {
+        throw new ApiError(400,"Avatar not uploaded")
+    }
+    const avatar = await uploadOnCloudinary(newAvatarPath)
+    if(!avatar.url)
+    {
+        throw new ApiError(400,"Error while uploading avatar")
+    }
+    const user = await User.findByIdAndUpdate(
+        req.user?._id,
+        {
+            $set : {
+                avatar : avatar.url
+            }
+        },
+        {new : true}
+    ).select("-password")
+    return res.status(200).json(new ApiResponse(200,{},"Avatar updated successfully"))
+})
+
+const updateUserCoverImage = asyncHandler(async (req,res) => {
+    const newCoverImagePath = req.file?.path
+    if(!newCoverImagePath)
+    {
+        throw new ApiError(400,"CoverImage not uploaded")
+    }
+    const coverImage = await uploadOnCloudinary(newCoverImagePath)
+    if(!coverImage.url)
+    {
+        throw new ApiError(400,"Error while uploading cover image")
+    }
+    const user = await User.findByIdAndUpdate(
+        req.user?._id,
+        {
+            $set : {
+                coverImage : coverImage.url
+            }
+        },
+        {new : true}
+    ).select("-password")
+    return res.status(200).json(new ApiResponse(200,{},"Cover Image updated successfully"))
+})
+
+export {registerUser,loginUser,logoutUser,refreshAccessToken,changePassword,getCurrentUser,updateAccountDetails,updateUserAvatar,updateUserCoverImage}
